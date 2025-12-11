@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Primary Colors - Gamma Deep Navy
+  // Primary Colors - Deep Navy
   static const Color primary = Color(0xFF0F1729); // Deep Navy
   static const Color primaryDark = Color(0xFF0A0F1C); // Darker Navy
   static const Color primaryLight = Color(0xFF1E293B); // Light Navy
   
-  // Accent Colors - Gamma Vibrant Blue
+  // Accent Colors - Vibrant Blue
   static const Color accent = Color(0xFF2563EB); // Vibrant Blue
   static const Color accentDark = Color(0xFF1D4ED8); // Deep Blue
   static const Color accentLight = Color(0xFF3B82F6); // Sky Blue
@@ -17,7 +17,7 @@ class AppColors {
   static const Color secondaryLight = Color(0xFFF472B6); // Light Pink
   
     static const Color orange = Color.fromARGB(255, 255, 120, 10); //
-  // Gradients - Gamma Style
+  // Gradients 
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [Color(0xFF2563EB), Color(0xFF3B82F6)], // Blue gradient
     begin: Alignment.topLeft,

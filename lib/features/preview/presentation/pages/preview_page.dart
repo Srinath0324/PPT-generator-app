@@ -41,10 +41,10 @@ class _PreviewPageState extends State<PreviewPage> {
         final androidInfo = await DeviceInfoPlugin().androidInfo;
         
         if (androidInfo.version.sdkInt >= 33) {
-          // Android 13+ - No storage permission needed for Downloads folder
+          // Android 13+ 
           hasPermission = true;
         } else if (androidInfo.version.sdkInt >= 30) {
-          // Android 11-12 - Check MANAGE_EXTERNAL_STORAGE or use scoped storage
+          // Android 11-12 
           hasPermission = true; // Scoped storage doesn't need permission
         } else {
           // Android 10 and below - Request WRITE_EXTERNAL_STORAGE
@@ -85,7 +85,6 @@ class _PreviewPageState extends State<PreviewPage> {
         
         if (androidInfo.version.sdkInt >= 29) {
           // Android 10+ - Save to app-specific external storage (accessible)
-          // This avoids content URI issues with OpenFile
           final directory = await getExternalStorageDirectory();
           if (directory == null) {
             throw Exception('Could not access storage');
@@ -101,8 +100,7 @@ class _PreviewPageState extends State<PreviewPage> {
           final file = File(filePath);
           await file.writeAsBytes(response.bodyBytes);
           savedPath = filePath;
-          
-          // Also try to copy to Downloads using flutter_file_dialog (optional, for user access)
+
           try {
             final params = SaveFileDialogParams(
               data: response.bodyBytes,
@@ -165,7 +163,7 @@ class _PreviewPageState extends State<PreviewPage> {
               type: SnackBarType.success,
             );
           } else if (openResult.type == ResultType.noAppToOpen) {
-            // No app found - show message with share option
+            // No app found 
             ModernSnackBar.show(
               context,
               message: 'File downloaded successfully!\n\nNo PowerPoint viewer found.\nPlease install Microsoft PowerPoint, Google Slides, or WPS Office.',
@@ -189,7 +187,7 @@ class _PreviewPageState extends State<PreviewPage> {
               duration: const Duration(seconds: 4),
             );
           } else {
-            // Other result - still show success with share option
+            // Other result 
             ModernSnackBar.show(
               context,
               message: '$locationMessage\n\nTap Share to open with another app.',
