@@ -90,7 +90,7 @@ class _LoginPageState extends State<LoginPage> {
                             ],
                           ),
                           child: const Icon(
-                            Icons.slideshow_rounded,
+                            Icons.auto_awesome,
                             size: 40,
                             color: AppColors.textOnPrimary,
                           ),

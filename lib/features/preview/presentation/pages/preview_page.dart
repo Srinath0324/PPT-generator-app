@@ -9,6 +9,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/snackbar.dart';
 
 class PreviewPage extends StatefulWidget {
   final String pptUrl;
@@ -158,64 +159,46 @@ class _PreviewPageState extends State<PreviewPage> {
           
           if (openResult.type == ResultType.done) {
             // File opened successfully
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('$locationMessage\nOpening presentation...'),
-                backgroundColor: AppColors.success,
-                duration: const Duration(seconds: 2),
-              ),
+            ModernSnackBar.show(
+              context,
+              message: '$locationMessage\nOpening presentation...',
+              type: SnackBarType.success,
             );
           } else if (openResult.type == ResultType.noAppToOpen) {
             // No app found - show message with share option
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: const Text(
-                  'File downloaded successfully!\n\n'
-                  'No PowerPoint viewer found.\n'
-                  'Please install Microsoft PowerPoint, Google Slides, or WPS Office to view the presentation.',
-                ),
-                backgroundColor: AppColors.warning,
-                duration: const Duration(seconds: 6),
-                action: SnackBarAction(
-                  label: 'Share',
-                  textColor: AppColors.textOnPrimary,
-                  onPressed: () {
-                    Share.shareXFiles([XFile(savedPath!)]);
-                  },
-                ),
-              ),
+            ModernSnackBar.show(
+              context,
+              message: 'File downloaded successfully!\n\nNo PowerPoint viewer found.\nPlease install Microsoft PowerPoint, Google Slides, or WPS Office.',
+              type: SnackBarType.warning,
+              actionLabel: 'Share',
+              onActionPressed: () {
+                Share.shareXFiles([XFile(savedPath!)]);
+              },
+              duration: const Duration(seconds: 6),
             );
           } else if (openResult.type == ResultType.permissionDenied) {
             // Permission denied
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('$locationMessage\n\nPermission denied to open file.'),
-                backgroundColor: AppColors.warning,
-                duration: const Duration(seconds: 4),
-                action: SnackBarAction(
-                  label: 'Settings',
-                  textColor: AppColors.textOnPrimary,
-                  onPressed: () {
-                    openAppSettings();
-                  },
-                ),
-              ),
+            ModernSnackBar.show(
+              context,
+              message: '$locationMessage\n\nPermission denied to open file.',
+              type: SnackBarType.warning,
+              actionLabel: 'Settings',
+              onActionPressed: () {
+                openAppSettings();
+              },
+              duration: const Duration(seconds: 4),
             );
           } else {
-            // Other result (fileNotFound, error, etc.) - still show success with share option
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('$locationMessage\n\nTap Share to open with another app.'),
-                backgroundColor: AppColors.info,
-                duration: const Duration(seconds: 4),
-                action: SnackBarAction(
-                  label: 'Share',
-                  textColor: AppColors.textOnPrimary,
-                  onPressed: () {
-                    Share.shareXFiles([XFile(savedPath!)]);
-                  },
-                ),
-              ),
+            // Other result - still show success with share option
+            ModernSnackBar.show(
+              context,
+              message: '$locationMessage\n\nTap Share to open with another app.',
+              type: SnackBarType.info,
+              actionLabel: 'Share',
+              onActionPressed: () {
+                Share.shareXFiles([XFile(savedPath!)]);
+              },
+              duration: const Duration(seconds: 4),
             );
           }
         }
@@ -232,21 +215,17 @@ class _PreviewPageState extends State<PreviewPage> {
           errorMessage = 'Storage permission denied. Please grant permission in Settings.';
         }
         
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(errorMessage),
-            backgroundColor: AppColors.error,
-            duration: const Duration(seconds: 5),
-            action: e.toString().contains('permission')
-                ? SnackBarAction(
-                    label: 'Settings',
-                    textColor: AppColors.textOnPrimary,
-                    onPressed: () {
-                      openAppSettings();
-                    },
-                  )
-                : null,
-          ),
+        ModernSnackBar.show(
+          context,
+          message: errorMessage,
+          type: SnackBarType.error,
+          actionLabel: e.toString().contains('permission') ? 'Settings' : null,
+          onActionPressed: e.toString().contains('permission')
+              ? () {
+                  openAppSettings();
+                }
+              : null,
+          duration: const Duration(seconds: 5),
         );
       }
     }
@@ -259,7 +238,15 @@ class _PreviewPageState extends State<PreviewPage> {
     
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Presentation Preview'),
+        title: const Text(
+          'Presentation Preview',
+          style: TextStyle(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        elevation: 0,
+        backgroundColor: AppColors.background,
+        foregroundColor: AppColors.textPrimary,
         actions: [
           IconButton(
             icon: const Icon(Icons.share),
@@ -280,100 +267,126 @@ class _PreviewPageState extends State<PreviewPage> {
                 ? SfPdfViewer.network(
                     widget.pptUrl,
                     onDocumentLoadFailed: (details) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('Failed to load PDF: ${details.error}'),
-                          backgroundColor: AppColors.error,
-                        ),
+                      ModernSnackBar.show(
+                        context,
+                        message: 'Failed to load PDF: ${details.error}',
+                        type: SnackBarType.error,
                       );
                     },
                   )
                 : Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(32),
+                      padding: const EdgeInsets.all(40),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(28),
                             decoration: BoxDecoration(
-                              gradient: AppColors.primaryGradient,
+                              color: AppColors.accent,
                               shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.accent.withOpacity(0.3),
+                                  blurRadius: 20,
+                                  spreadRadius: 5,
+                                ),
+                              ],
                             ),
                             child: const Icon(
                               Icons.description,
-                              size: 64,
-                              color: AppColors.textOnPrimary,
+                              size: 80,
+                              color: AppColors.textOnAccent,
                             ),
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 32),
                           Text(
-                            'Presentation Ready!',
-                            style: Theme.of(context).textTheme.headlineMedium,
+                            'Presentation Ready! 🎉',
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 16),
                           Text(
-                            'Your presentation has been generated successfully. Download it to view and edit.',
-                            style: Theme.of(context).textTheme.bodyMedium,
+                            'Your presentation has been generated successfully.\nDownload it to view and edit.',
+                            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
                             textAlign: TextAlign.center,
                           ),
-                          const SizedBox(height: 24),
+                          const SizedBox(height: 32),
                           Text(
                             'File: ${widget.pptUrl.split('/').last}',
-                            style: Theme.of(context).textTheme.bodySmall,
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w500,
+                            ),
                             textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 48),
+                          // CENTERED DOWNLOAD BUTTON
+                          Container(
+                            constraints: const BoxConstraints(maxWidth: 400),
+                            child: Column(
+                              children: [
+                                if (_isDownloading)
+                                  Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: Column(
+                                      children: [
+                                        LinearProgressIndicator(
+                                          value: _downloadProgress > 0 ? _downloadProgress : null,
+                                          backgroundColor: AppColors.border,
+                                          valueColor: AlwaysStoppedAnimation<Color>(AppColors.primaryDark),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          'Downloading...',
+                                          style: Theme.of(context).textTheme.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                SizedBox(
+                                  width: double.infinity,
+                                  height: 64,
+                                  child: ElevatedButton(
+                                    onPressed: _isDownloading ? null : _downloadFile,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppColors.accent,
+                                      foregroundColor: AppColors.textOnAccent,
+                                      elevation: 0,
+                                      shadowColor: AppColors.accent.withOpacity(0.3),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          _isDownloading ? Icons.downloading : Icons.download_rounded,
+                                          size: 28,
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Text(
+                                          _isDownloading ? 'Downloading...' : 'Download Presentation',
+                                          style: const TextStyle(
+                                            fontSize: 17,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),
                     ),
                   ),
-          ),
-          
-          // Download Button
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.shadow,
-                  blurRadius: 8,
-                  offset: const Offset(0, -2),
-                ),
-              ],
-            ),
-            child: SafeArea(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_isDownloading)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: LinearProgressIndicator(
-                        value: _downloadProgress > 0 ? _downloadProgress : null,
-                      ),
-                    ),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 56,
-                    child: ElevatedButton.icon(
-                      onPressed: _isDownloading ? null : _downloadFile,
-                      icon: Icon(
-                        _isDownloading ? Icons.downloading : Icons.download,
-                      ),
-                      label: Text(
-                        _isDownloading ? 'Downloading...' : 'Download Presentation',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.textOnPrimary,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),

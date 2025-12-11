@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/exceptions/api_exceptions.dart';
 import '../models/ppt_request_model.dart';
 import '../models/ppt_response_model.dart';
 
@@ -19,10 +20,30 @@ class MagicSlidesApiDataSource {
       );
       
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return PptResponseModel.fromJson(response.data as Map<String, dynamic>);
+        final pptResponse = PptResponseModel.fromJson(response.data as Map<String, dynamic>);
+        
+        // Check for insufficient credits
+        if (pptResponse.insufficientCredits) {
+          throw InsufficientCreditsException(
+            pptResponse.dataMessage ?? 'You have not enough credits, please upgrade your account'
+          );
+        }
+        
+        // Check if response is actually successful
+        if (!pptResponse.success || pptResponse.url == null) {
+          throw ApiException(
+            pptResponse.dataMessage ?? 
+            pptResponse.message ?? 
+            'Failed to generate presentation'
+          );
+        }
+        
+        return pptResponse;
       } else {
         throw Exception('Failed to generate presentation: ${response.statusMessage}');
       }
+    } on InsufficientCreditsException {
+      rethrow; // Pass through insufficient credits exception
     } on DioException catch (e) {
       if (e.response != null) {
         final errorData = e.response!.data;
@@ -46,6 +67,9 @@ class MagicSlidesApiDataSource {
       
       throw Exception('Failed to generate presentation: ${e.message}');
     } catch (e) {
+      if (e is InsufficientCreditsException) {
+        rethrow;
+      }
       throw Exception('An unexpected error occurred: $e');
     }
   }

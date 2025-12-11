@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/widgets/snackbar.dart';
+import '../../../../core/models/credentials_model.dart';
+import '../../../../core/storage/credentials_storage.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart' as auth;
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../data/models/ppt_request_model.dart';
@@ -10,6 +13,7 @@ import '../bloc/generation_bloc.dart';
 import '../widgets/topic_input_card.dart';
 import '../widgets/template_selector.dart';
 import '../widgets/advanced_options_panel.dart';
+import 'credentials_page.dart';
 import '../../../auth/presentation/widgets/gradient_button.dart';
 import '../../../preview/presentation/pages/preview_page.dart';
 
@@ -23,7 +27,6 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final _formKey = GlobalKey<FormState>();
   final _topicController = TextEditingController();
-  final _extraInfoController = TextEditingController();
   
   // Template selection
   bool _isEditableTemplate = false;
@@ -37,34 +40,56 @@ class _HomePageState extends State<HomePage> {
   bool _googleImage = false;
   bool _googleText = false;
   String _model = AppConstants.defaultModel;
-  String? _presentationFor;
-  
-  // Watermark
+  // Watermark settings
+  bool _useWatermark = false;
   final _watermarkUrlController = TextEditingController();
-  final _watermarkWidthController = TextEditingController(text: '48');
-  final _watermarkHeightController = TextEditingController(text: '48');
+  final _watermarkWidthController = TextEditingController(text: '100');
+  final _watermarkHeightController = TextEditingController(text: '100');
+  
+  // User credentials
+  CredentialsModel? _credentials;
+  
+  @override
+  void initState() {
+    super.initState();
+    _loadCredentials();
+  }
+  
+  Future<void> _loadCredentials() async {
+    final credentials = await CredentialsStorage.getCredentials();
+    if (mounted) {
+      setState(() {
+        _credentials = credentials;
+      });
+    }
+  }
+  String? _presentationFor;
   String _watermarkPosition = 'BottomRight';
   
   @override
   void dispose() {
     _topicController.dispose();
-    _extraInfoController.dispose();
     _watermarkUrlController.dispose();
     _watermarkWidthController.dispose();
     _watermarkHeightController.dispose();
     super.dispose();
   }
   
-  void _handleGenerate() {
-    if (_formKey.currentState!.validate()) {
-      // Get user email from auth bloc
-      final authState = context.read<auth.AuthBloc>().state;
-      String userEmail = AppConstants.magicSlidesEmail;
-      
-      if (authState is auth.AuthAuthenticated) {
-        userEmail = authState.user.email;
-      }
-      
+  Future<void> _handleGenerate() async {
+    if (!_formKey.currentState!.validate()) {
+      return;
+    }
+    
+    // Get credentials (user-provided or from env)
+    final email = _credentials?.email ?? AppConstants.magicSlidesEmail;
+    final accessId = _credentials?.accessId ?? AppConstants.magicSlidesAccessId;
+    
+    if (email.isEmpty || accessId.isEmpty) {
+      await _showCredentialsDialog();
+      return;
+    }
+    
+    try {
       // Determine template
       String template = _selectedTemplate ?? 
           (_isEditableTemplate 
@@ -85,11 +110,8 @@ class _HomePageState extends State<HomePage> {
       // Create request
       final request = PptRequestModel(
         topic: _topicController.text.trim(),
-        extraInfoSource: _extraInfoController.text.isNotEmpty 
-            ? _extraInfoController.text.trim() 
-            : null,
-        email: userEmail,
-        accessId: AppConstants.magicSlidesAccessId,
+        email: email,
+        accessId: accessId,
         template: template,
         language: _language,
         slideCount: _slideCount,
@@ -103,9 +125,31 @@ class _HomePageState extends State<HomePage> {
       );
       
       // Dispatch generation event
-      context.read<GenerationBloc>().add(
-            GeneratePresentationRequested(request),
-          );
+      context.read<GenerationBloc>().add(GeneratePresentationRequested(request));
+    } catch (e) {
+      ModernSnackBar.show(
+        context,
+        message: 'Error: $e',
+        type: SnackBarType.error,
+      );
+    }
+  }
+  
+  Future<void> _showCredentialsDialog({String? errorMessage}) async {
+    final credentials = await Navigator.of(context).push<CredentialsModel>(
+      MaterialPageRoute(
+        builder: (context) => CredentialsPage(errorMessage: errorMessage),
+      ),
+    );
+    
+    if (credentials != null) {
+      await CredentialsStorage.saveCredentials(credentials);
+      setState(() {
+        _credentials = credentials;
+      });
+      
+      // Retry generation with new credentials
+      _handleGenerate();
     }
   }
   
@@ -119,13 +163,14 @@ class _HomePageState extends State<HomePage> {
           child: SafeArea(
             child: BlocConsumer<GenerationBloc, GenerationState>(
               listener: (context, state) {
-                if (state is GenerationError) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(state.message),
-                      backgroundColor: AppColors.error,
-                      duration: const Duration(seconds: 4),
-                    ),
+                if (state is GenerationInsufficientCredits) {
+                  // Navigate to credentials page with error message
+                  _showCredentialsDialog(errorMessage: state.message);
+                } else if (state is GenerationError) {
+                  ModernSnackBar.show(
+                    context,
+                    message: state.message,
+                    type: SnackBarType.error,
                   );
                 } else if (state is GenerationSuccess) {
                   if (state.response.url != null) {
@@ -155,43 +200,48 @@ class _HomePageState extends State<HomePage> {
                           title: Row(
                             children: [
                               Container(
-                                width: 36,
-                                height: 36,
+                                width: 40,
+                                height: 40,
                                 decoration: BoxDecoration(
-                                  gradient: AppColors.primaryGradient,
-                                  shape: BoxShape.circle,
+                                  color: AppColors.accent,
+                                  borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: const Icon(
-                                  Icons.slideshow_rounded,
-                                  size: 20,
-                                  color: AppColors.textOnPrimary,
+                                  Icons.auto_awesome,
+                                  size: 24,
+                                  color: AppColors.textOnAccent,
                                 ),
                               ),
-                              const SizedBox(width: 12),
-                              ShaderMask(
-                                shaderCallback: (bounds) =>
-                                    AppColors.primaryGradient.createShader(bounds),
-                                child: const Text(
-                                  'MagicSlides',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.textOnPrimary,
-                                  ),
+                              const SizedBox(width: 14),
+                              const Text(
+                                'MagicSlides',
+                                style: TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
                                 ),
                               ),
                             ],
                           ),
                           actions: [
+                            // Settings button for credentials
+                            IconButton(
+                              icon: const Icon(Icons.settings_outlined),
+                              tooltip: 'Update Credentials',
+                              onPressed: isGenerating ? null : () {
+                                _showCredentialsDialog();
+                              },
+                            ),
                             IconButton(
                               icon: const Icon(Icons.logout, color: AppColors.textPrimary),
                               onPressed: isGenerating
                                   ? null
                                   : () {
                                       context.read<auth.AuthBloc>().add(auth.AuthSignOutRequested());
-                                      Navigator.of(context).pushAndRemoveUntil(
-                                        MaterialPageRoute(builder: (_) => const LoginPage()),
-                                        (route) => false,
+                                      Navigator.of(context).pushReplacement(
+                                        MaterialPageRoute(
+                                          builder: (context) => const LoginPage(),
+                                        ),
                                       );
                                     },
                             ),
@@ -200,7 +250,7 @@ class _HomePageState extends State<HomePage> {
                         
                         // Content
                         SliverPadding(
-                          padding: const EdgeInsets.all(16),
+                          padding: const EdgeInsets.all(20),
                           sliver: SliverList(
                             delegate: SliverChildListDelegate([
                               Form(
@@ -211,13 +261,12 @@ class _HomePageState extends State<HomePage> {
                                     // Topic Input Card
                                     TopicInputCard(
                                       topicController: _topicController,
-                                      extraInfoController: _extraInfoController,
                                     ).animate().fadeIn(duration: 400.ms).slideY(
                                           begin: 0.2,
                                           duration: 400.ms,
                                         ),
                                     
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: 20),
                                     
                                     // Template Selector
                                     TemplateSelector(
@@ -239,7 +288,7 @@ class _HomePageState extends State<HomePage> {
                                           duration: 400.ms,
                                         ),
                                     
-                                    const SizedBox(height: 16),
+                                    const SizedBox(height: 20),
                                     
                                     // Advanced Options
                                     AdvancedOptionsPanel(
@@ -287,14 +336,14 @@ class _HomePageState extends State<HomePage> {
                                           duration: 400.ms,
                                         ),
                                     
-                                    const SizedBox(height: 24),
+                                    const SizedBox(height: 28),
                                     
                                     // Generate Button
                                     GradientButton(
                                       text: 'Generate Presentation',
                                       onPressed: _handleGenerate,
                                       isLoading: isGenerating,
-                                      height: 60,
+                                      height: 64,
                                     ).animate().fadeIn(delay: 600.ms, duration: 400.ms).scale(
                                           begin: const Offset(0.9, 0.9),
                                           duration: 400.ms,
@@ -313,15 +362,30 @@ class _HomePageState extends State<HomePage> {
                     // Loading Overlay
                     if (isGenerating)
                       Container(
-                        color: Colors.black54,
+                        color: AppColors.textPrimary.withOpacity(0.7),
                         child: Center(
                           child: Card(
                             margin: const EdgeInsets.all(32),
+                            elevation: 8,
+                            shadowColor: AppColors.shadow,
                             child: Padding(
-                              padding: const EdgeInsets.all(32),
+                              padding: const EdgeInsets.all(40),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.auto_awesome,
+                                      size: 48,
+                                      color: AppColors.textOnAccent,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
                                   const CircularProgressIndicator(),
                                   const SizedBox(height: 24),
                                   Text(

@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:equatable/equatable.dart';
+import '../../../../core/exceptions/api_exceptions.dart';
 import '../../data/datasources/magicslides_api_datasource.dart';
 import '../../data/models/ppt_request_model.dart';
 import '../../data/models/ppt_response_model.dart';
@@ -51,6 +52,15 @@ class GenerationSuccess extends GenerationState {
   List<Object?> get props => [response];
 }
 
+class GenerationInsufficientCredits extends GenerationState {
+  final String message;
+  
+  const GenerationInsufficientCredits(this.message);
+  
+  @override
+  List<Object> get props => [message];
+}
+
 class GenerationError extends GenerationState {
   final String message;
   
@@ -87,6 +97,8 @@ class GenerationBloc extends Bloc<GenerationEvent, GenerationState> {
           response.error ?? response.message ?? 'Failed to generate presentation',
         ));
       }
+    } on InsufficientCreditsException catch (e) {
+      emit(GenerationInsufficientCredits(e.message));
     } catch (e) {
       emit(GenerationError(
         e.toString().replaceAll('Exception: ', ''),

@@ -4,62 +4,85 @@ import '../../../../core/utils/validators.dart';
 
 class TopicInputCard extends StatelessWidget {
   final TextEditingController topicController;
-  final TextEditingController extraInfoController;
   
   const TopicInputCard({
     super.key,
     required this.topicController,
-    required this.extraInfoController,
   });
   
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 2,
-      shadowColor: AppColors.shadowLight,
+      elevation: 0,
+      shadowColor: AppColors.shadow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: AppColors.border,
+          width: 1,
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(28),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    gradient: AppColors.primaryGradient,
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.orange,
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Icon(
-                    Icons.lightbulb_outline,
-                    color: AppColors.textOnPrimary,
-                    size: 20,
+                    Icons.edit_note,
+                    color: AppColors.textOnAccent,
+                    size: 24,
                   ),
                 ),
-                const SizedBox(width: 12),
-                Text(
-                  'Presentation Topic',
-                  style: Theme.of(context).textTheme.titleLarge,
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Create AI ppt slides',
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 20,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Describe your presentation topic in detail',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             TextFormField(
               controller: topicController,
-              maxLines: 3,
+              maxLines: 6,
               validator: Validators.validateTopic,
-              decoration: const InputDecoration(
-                hintText: 'Enter your topic (e.g., Artificial Intelligence in Healthcare)',
-                labelText: 'Topic',
+              style: const TextStyle(
+                fontSize: 15,
+                height: 1.6,
+                color: AppColors.textPrimary,
               ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: extraInfoController,
-              maxLines: 2,
-              decoration: const InputDecoration(
-                hintText: 'Additional context or focus areas (optional)',
-                labelText: 'Extra Information',
+              decoration: InputDecoration(
+                hintText: 'Example: "The Future of Artificial Intelligence - covering machine learning, neural networks, ethical considerations, and real-world applications"',
+                labelText: 'Topic',
+                alignLabelWithHint: true,
+                hintMaxLines: 3,
+                filled: true,
+                fillColor: AppColors.background,
               ),
             ),
           ],

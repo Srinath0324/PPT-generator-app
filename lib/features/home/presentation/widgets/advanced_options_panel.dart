@@ -60,8 +60,15 @@ class _AdvancedOptionsPanelState extends State<AdvancedOptionsPanel> {
   @override
   Widget build(BuildContext context) {
     return Card(
-      elevation: 2,
-      shadowColor: AppColors.shadowLight,
+      elevation: 0,
+      shadowColor: AppColors.shadow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: AppColors.border,
+          width: 1,
+        ),
+      ),
       child: Column(
         children: [
           InkWell(
@@ -71,26 +78,30 @@ class _AdvancedOptionsPanelState extends State<AdvancedOptionsPanel> {
               });
             },
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(28),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      gradient: AppColors.primaryGradient,
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.accentLight,
+                      borderRadius: BorderRadius.circular(14),
                     ),
                     child: const Icon(
                       Icons.tune,
-                      color: AppColors.textOnPrimary,
-                      size: 20,
+                      color: AppColors.textOnAccent,
+                      size: 24,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 18),
                   Expanded(
                     child: Text(
                       'Advanced Options',
-                      style: Theme.of(context).textTheme.titleLarge,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 20,
+                        color: AppColors.textPrimary,
+                      ),
                     ),
                   ),
                   Icon(
@@ -105,7 +116,7 @@ class _AdvancedOptionsPanelState extends State<AdvancedOptionsPanel> {
           ),
           if (_isExpanded)
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              padding: const EdgeInsets.fromLTRB(28, 0, 28, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -123,6 +134,7 @@ class _AdvancedOptionsPanelState extends State<AdvancedOptionsPanel> {
                     max: AppConstants.maxSlideCount.toDouble(),
                     divisions: AppConstants.maxSlideCount - AppConstants.minSlideCount,
                     label: widget.slideCount.toString(),
+                    
                     onChanged: (value) {
                       widget.onSlideCountChanged(value.toInt());
                     },

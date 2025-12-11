@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 
 class PptRequestModel extends Equatable {
   final String topic;
-  final String? extraInfoSource;
   final String email;
   final String accessId;
   final String? template;
@@ -18,7 +17,6 @@ class PptRequestModel extends Equatable {
   
   const PptRequestModel({
     required this.topic,
-    this.extraInfoSource,
     required this.email,
     required this.accessId,
     this.template,
@@ -40,7 +38,6 @@ class PptRequestModel extends Equatable {
       'accessId': accessId,
     };
     
-    if (extraInfoSource != null) json['extraInfoSource'] = extraInfoSource;
     if (template != null) json['template'] = template;
     if (language != null) json['language'] = language;
     if (slideCount != null) json['slideCount'] = slideCount;
@@ -58,7 +55,6 @@ class PptRequestModel extends Equatable {
   @override
   List<Object?> get props => [
         topic,
-        extraInfoSource,
         email,
         accessId,
         template,
